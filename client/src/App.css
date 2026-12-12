@@ -67,7 +67,7 @@ textarea {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--forest); /
+    color: var(--forest); 
 }
 
 .brand h2 {
