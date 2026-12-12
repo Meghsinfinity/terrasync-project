@@ -15,16 +15,23 @@ dotenv.config();
 
 const app = express();
 
+const allowedOrigins = [
+    'http://localhost:5173',
+    'https://terrasync-project-inky.vercel.app'
+];
+
 app.use(helmet());
 app.use(cors({
-    origin: 'http://localhost:5173'
+    origin: allowedOrigins,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true
 }));
 
 app.use(express.json());
 
 app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
-
 
 app.get('/', (req, res) => {
     res.json({
