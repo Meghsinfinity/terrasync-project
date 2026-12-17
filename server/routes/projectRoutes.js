@@ -27,7 +27,6 @@ router.get('/:id/progress', getProjectProgress);
 router.get('/:id/updates', getProjectUpdates);
 router.get('/:id', getProjectById);
 
-// Modify projects: Admin and assigned Project Manager
 router.post(
     '/',
     authorizeRoles('admin', 'project_manager'),
