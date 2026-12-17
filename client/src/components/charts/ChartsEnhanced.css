@@ -1,0 +1,506 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+/* ===== REMOVE FOCUS BOXES ===== */
+
+.ch-wrap,
+.ch-wrap *,
+.recharts-wrapper,
+.recharts-wrapper *,
+.recharts-surface,
+.recharts-surface:focus,
+.recharts-wrapper:focus,
+svg:focus,
+svg:focus-visible {
+  outline: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* ===== CLEAN WHITE CARD ===== */
+
+.charts-grid > .card,
+.charts-grid > .card:nth-child(1),
+.charts-grid > .card:nth-child(2) {
+  position: relative !important;
+  overflow: hidden !important;
+  padding: 22px 24px !important;
+  border-radius: 16px !important;
+  background: #ffffff !important;
+  background-image: none !important;
+  border: 1px solid #e6ece9 !important;
+  box-shadow: 0 6px 22px -10px rgba(15, 35, 28, 0.12) !important;
+  color: #173e33 !important;
+}
+
+.charts-grid > .card::before,
+.charts-grid > .card:nth-child(1)::before,
+.charts-grid > .card:nth-child(2)::before {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+}
+
+.charts-grid > .card .card__label,
+.ch-eyebrow {
+  display: none !important;
+}
+
+/* Card Headers */
+.charts-grid > .card h2,
+.charts-grid > .card h3 {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  font-size: 1.48rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.025em !important;
+  line-height: 1.2 !important;
+  color: #173e33 !important;
+  margin: 0 !important;
+  text-shadow: none !important;
+}
+
+/* Top-right pills ("11 Total", "Live Forecast") */
+.chart-legend-pill {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-style: italic !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  padding: 6px 16px !important;
+  border-radius: 999px !important;
+  background: #0d4a57 !important;
+  border: 1px solid #0d4a57 !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  white-space: nowrap;
+}
+
+/* ===== Chart wrappers ===== */
+
+.ch-wrap {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: visible;
+}
+
+/* ===== Legend pills ===== */
+
+.ch-legend-grid,
+.ch-pie-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.ch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease;
+  font-family: 'Space Grotesk', sans-serif !important;
+}
+
+.ch-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px -4px rgba(15, 35, 28, 0.15);
+}
+
+.ch-pill:focus,
+.ch-pill:focus-visible {
+  outline: none !important;
+}
+
+.ch-pill__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ch-pill__name {
+  font-family: 'Space Grotesk', sans-serif !important;
+  font-style: normal !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em !important;
+  line-height: 1.25 !important;
+}
+
+/* ===== Category axis ticks -> Outfit ===== */
+
+.ch-axis-tick {
+  font-family: 'Outfit', sans-serif !important;
+  font-style: normal !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.015em !important;
+}
+
+/* ===== Pie stage & center overlay ===== */
+
+.ch-pie-stage {
+  position: relative;
+  width: 100%;
+  min-height: 265px;
+}
+
+.ch-pie-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100px;
+  z-index: 4;
+}
+
+.ch-pie-center__num {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1;
+  color: #173e33 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.ch-pie-center__label {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #64748b !important;
+  line-height: 1.25;
+}
+
+/* Side info box when clicking a slice (Desktop) */
+.ch-pie-info {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  background: #0f172a;
+  border: 1.5px solid #fde047;
+  border-radius: 12px;
+  padding: 10px 13px;
+  min-width: 110px;
+  max-width: 130px;
+  box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.4);
+  pointer-events: none;
+  text-align: left;
+}
+
+.ch-pie-info--left {
+  left: 4px;
+}
+.ch-pie-info--right {
+  right: 4px;
+}
+
+.ch-pie-info__title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: #fde047;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.ch-pie-info__count {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  font-size: 16px;
+  color: #ffffff;
+  line-height: 1.1;
+}
+
+.ch-pie-info__pct {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 600;
+  font-size: 11.5px;
+  color: #7dd3fc;
+  margin-top: 2px;
+}
+
+/* Empty state */
+.ch-empty {
+  padding: 24px 15px;
+  text-align: center;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #475569;
+}
+
+.ch-empty strong {
+  display: block;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 15px;
+  color: #173e33;
+  margin-bottom: 4px;
+}
+
+.ch-empty p {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+/* ===== MOBILE COMPACT SCALING + FIXED PIE INFO ===== */
+
+@media (max-width: 640px) {
+  .charts-grid > .card {
+    padding: 14px 14px !important;
+  }
+  .charts-grid > .card h2,
+  .charts-grid > .card h3 {
+    font-size: 1.12rem !important;
+  }
+  .chart-legend-pill {
+    font-size: 11.5px !important;
+    padding: 4px 10px !important;
+  }
+  .ch-legend-grid,
+  .ch-pie-legend {
+    gap: 5px !important;
+    margin-bottom: 8px !important;
+  }
+  .ch-pill {
+    padding: 4px 9px !important;
+    gap: 5px !important;
+  }
+  .ch-pill__dot {
+    width: 7px !important;
+    height: 7px !important;
+  }
+  .ch-pill__name {
+    font-size: 11.5px !important;
+  }
+
+  .ch-pie-stage {
+    min-height: 245px !important;
+  }
+
+  /* Center aligns with cy="57%" on mobile */
+  .ch-pie-center {
+    top: 57% !important;
+  }
+
+  .ch-pie-center__num {
+    font-size: 26px !important;
+  }
+
+  .ch-pie-center__label {
+    font-size: 8.5px !important;
+  }
+
+  /* Mobile info box: clean compact pill at top so it never overlaps donut */
+  .ch-pie-info,
+  .ch-pie-info--mobile {
+    top: 4px !important;
+    bottom: auto !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 8px;
+    min-width: 0 !important;
+    max-width: 96% !important;
+    padding: 6px 12px !important;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .ch-pie-info__title {
+    margin-bottom: 0 !important;
+    font-size: 12px !important;
+  }
+
+  .ch-pie-info__count {
+    font-size: 13px !important;
+  }
+
+  .ch-pie-info__pct {
+    margin-top: 0 !important;
+    font-size: 11px !important;
+  }
+}
+/* ===== HABITAT & LAND RECOVERY BANNER (EXACT REFERENCE MATCH) ===== */
+
+.page-head {
+  position: relative !important;
+  overflow: hidden !important;
+  border-radius: 18px !important;
+  padding: 24px 28px !important;
+  margin-bottom: 18px !important;
+  border: 1px solid rgba(16, 94, 64, 0.28) !important;
+  background: linear-gradient(
+    100deg,
+    #eaf8e8 0%,
+    #e7f6ee 38%,
+    #d9f2f0 62%,
+    #c8ead9 100%
+  ) !important;
+  box-shadow: 0 10px 28px -18px rgba(9, 58, 42, 0.35) !important;
+}
+
+/* Forest background image on the right side */
+.page-head__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(234, 248, 232, 0.98) 0%,
+      rgba(231, 246, 238, 0.94) 42%,
+      rgba(214, 242, 232, 0.35) 68%,
+      rgba(200, 234, 217, 0.08) 100%
+    ),
+   url('https://images.unsplash.com/photo-1472214103451-9374bd1c798e?auto=format&fit=crop&w=1800&q=80');
+  background-size: cover;
+  background-position: right center;
+  background-repeat: no-repeat;
+}
+
+.page-head__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.page-head__text {
+  min-width: 0;
+  flex: 1 1 420px;
+}
+
+/* Heading: Deep Forest Green + Bright Ocean Blue accent */
+.page-head__title {
+  font-family: 'Playfair Display', 'DM Serif Display', Georgia, serif !important;
+  font-size: clamp(2rem, 3.6vw, 2.75rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.01em !important;
+  color: #0b4a3a !important;
+  margin: 0 0 8px !important;
+  text-shadow: none !important;
+}
+
+.page-head__title-accent {
+  color: #1268d6 !important;
+}
+
+/* Subtitle: italic serif deep teal-green, single line */
+.page-head__sub {
+  margin: 0 !important;
+  font-family: 'Cormorant Garamond', Georgia, serif !important;
+  font-style: italic !important;
+  font-size: clamp(16px, 1.55vw, 20px) !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  color: #164e3f !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+  text-shadow: none !important;
+}
+
+.page-head__right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* Dark Emerald Monitoring Box */
+.page-head__meta {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 12px 20px !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #0b5a42 0%, #12775a 100%) !important;
+  border: 1.5px solid rgba(253, 224, 71, 0.55) !important;
+  box-shadow: 0 8px 20px -10px rgba(7, 45, 32, 0.65) !important;
+  backdrop-filter: none !important;
+  min-width: 205px;
+}
+
+.page-head__meta-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+  color: #fde047 !important;
+  white-space: nowrap;
+}
+
+.page-head__meta-date {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  white-space: nowrap;
+}
+
+/* Hide old glow element if still present in JSX */
+.page-head__glow {
+  display: none !important;
+}
+
+/* ===== MOBILE ===== */
+
+@media (max-width: 900px) {
+  .page-head__sub {
+    white-space: normal !important;
+  }
+  .page-head__bg {
+    background-position: right bottom;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-head {
+    padding: 16px 16px !important;
+  }
+  .page-head__title {
+    font-size: 1.45rem !important;
+  }
+  .page-head__sub {
+    font-size: 14.5px !important;
+  }
+  .page-head__right {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .page-head__meta {
+    width: 100%;
+    min-width: 0 !important;
+    padding: 10px 14px !important;
+  }
+}

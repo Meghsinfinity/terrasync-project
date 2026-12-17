@@ -1,308 +1,347 @@
-import './Auth.css';
-import { useState } from 'react';
-import { apiRequest } from '../services/api';
+import { useState, useMemo } from 'react';
 import {
-    Leaf,
-    Mail,
-    Lock,
-    User,
-    ArrowRight,
-    TreePine,
-    Sprout,
-    Globe2
+  Eye,
+  EyeOff,
+  ArrowRight,
+  Loader2,
+  AlertCircle,
+  Leaf,
+  Sprout,
+  TrendingUp,
+  Globe2,
+  ShieldCheck,
 } from 'lucide-react';
+import './Auth.css';
 
-function Auth({ onLogin }) {
-    const [isRegister, setIsRegister] = useState(false);
+const API = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-    const [form, setForm] = useState({
-        name: '',
-        email: '',
-        password: ''
-    });
+async function authRequest(path, body) {
+  const res = await fetch(`${API}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
 
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
-    const [message, setMessage] = useState('');
+  const data = await res.json().catch(() => ({}));
 
-    const handleChange = (e) => {
-        setForm({
-            ...form,
-            [e.target.name]: e.target.value
-        });
-    };
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-
-        setError('');
-        setMessage('');
-        setLoading(true);
-
-        try {
-            const endpoint = isRegister
-                ? '/auth/register'
-                : '/auth/login';
-
-            const payload = isRegister
-                ? form
-                : {
-                    email: form.email,
-                    password: form.password
-                };
-
-            const data = await apiRequest(endpoint, {
-                method: 'POST',
-                body: JSON.stringify(payload)
-            });
-
-            if (isRegister) {
-                setMessage('Registration successful! Please log in.');
-
-                setIsRegister(false);
-
-                setForm({
-                    name: '',
-                    email: form.email,
-                    password: ''
-                });
-            } else {
-                localStorage.setItem('token', data.token);
-                localStorage.setItem(
-                    'user',
-                    JSON.stringify(data.user)
-                );
-
-                onLogin(data.user);
-            }
-
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return (
-        <div className="auth-page">
-
-            {/* BRAND PANEL */}
-            <section className="auth-brand">
-
-                <div className="auth-brand-decoration">
-                    <TreePine className="decor-tree decor-tree-one" />
-                    <TreePine className="decor-tree decor-tree-two" />
-                    <Leaf className="decor-leaf decor-leaf-one" />
-                    <Leaf className="decor-leaf decor-leaf-two" />
-                </div>
-
-                <div className="auth-brand-content">
-
-                    <div className="brand-icon">
-                        <Leaf size={30} />
-                    </div>
-
-                    <span className="brand-kicker">
-                        GROWING A SUSTAINABLE FUTURE
-                    </span>
-
-                    <h1>TerraSync</h1>
-
-                    <p className="brand-tagline">
-                        Synchronizing Projects.
-                        <br />
-                        Sustaining Earth.
-                    </p>
-
-                    <div className="brand-description">
-                        Manage environmental initiatives,
-                        monitor real-world impact and
-                        build a greener tomorrow.
-                    </div>
-
-                    <div className="brand-features">
-
-                        <div className="brand-feature">
-                            <TreePine size={19} />
-                            <span>Greener Communities</span>
-                        </div>
-
-                        <div className="brand-feature">
-                            <Sprout size={19} />
-                            <span>Sustainable Growth</span>
-                        </div>
-
-                        <div className="brand-feature">
-                            <Globe2 size={19} />
-                            <span>Environmental Impact</span>
-                        </div>
-
-                    </div>
-
-                    <div className="brand-bottom">
-                        <Leaf size={17} />
-                        <span>Small actions. Lasting impact.</span>
-                    </div>
-
-                </div>
-            </section>
-
-            {/* AUTHENTICATION CARD */}
-            <section className="auth-card">
-
-                <div className="auth-heading">
-
-                    <span className="eyebrow">
-                        ENVIRONMENTAL PROJECT MANAGEMENT
-                    </span>
-
-                    <h2>
-                        {isRegister
-                            ? 'Create your account'
-                            : 'Welcome back'}
-                    </h2>
-
-                    <p>
-                        {isRegister
-                            ? 'Join TerraSync and start making an impact.'
-                            : 'Sign in to continue to your workspace.'}
-                    </p>
-
-                </div>
-
-                {error && (
-                    <div className="auth-error">
-                        {error}
-                    </div>
-                )}
-
-                {message && (
-                    <div className="auth-success">
-                        {message}
-                    </div>
-                )}
-
-                <form onSubmit={handleSubmit}>
-
-                    {isRegister && (
-                        <div className="form-group">
-                            <label htmlFor="auth-name">
-                                Full name
-                            </label>
-
-                            <div className="input-wrapper">
-                                <User size={18} />
-
-                                <input
-                                    id="auth-name"
-                                    type="text"
-                                    name="name"
-                                    placeholder="Enter your name"
-                                    value={form.name}
-                                    onChange={handleChange}
-                                    minLength="2"
-                                    maxLength="100"
-                                    autoComplete="name"
-                                    required
-                                />
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="form-group">
-                        <label htmlFor="auth-email">
-                            Email address
-                        </label>
-
-                        <div className="input-wrapper">
-                            <Mail size={18} />
-
-                            <input
-                                id="auth-email"
-                                type="email"
-                                name="email"
-                                placeholder="Enter your email"
-                                value={form.email}
-                                onChange={handleChange}
-                                autoComplete="email"
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <div className="form-group">
-                        <label htmlFor="auth-password">
-                            Password
-                        </label>
-
-                        <div className="input-wrapper">
-                            <Lock size={18} />
-
-                            <input
-                                id="auth-password"
-                                type="password"
-                                name="password"
-                                placeholder="Enter your password"
-                                value={form.password}
-                                onChange={handleChange}
-                                minLength="8"
-                                maxLength="72"
-                                autoComplete={
-                                    isRegister
-                                        ? 'new-password'
-                                        : 'current-password'
-                                }
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <button
-                        className="auth-submit"
-                        type="submit"
-                        disabled={loading}
-                    >
-                        {loading
-                            ? 'Please wait...'
-                            : isRegister
-                                ? 'Create Account'
-                                : 'Sign In'}
-
-                        {!loading && <ArrowRight size={18} />}
-                    </button>
-
-                </form>
-
-                <div className="auth-switch">
-
-                    {isRegister
-                        ? 'Already have an account?'
-                        : "Don't have an account?"}
-
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setIsRegister(!isRegister);
-                            setError('');
-                            setMessage('');
-                        }}
-                    >
-                        {isRegister ? 'Sign In' : 'Register'}
-                    </button>
-
-                </div>
-
-                <div className="auth-footer">
-                    <Leaf size={14} />
-                    <span>
-                        © 2026 TerraSync · Building a greener future
-                    </span>
-                </div>
-
-            </section>
-
-        </div>
+  if (!res.ok) {
+    const fieldErrors = data.errors?.fieldErrors
+      ? Object.values(data.errors.fieldErrors).flat().filter(Boolean)
+      : [];
+    const detail = fieldErrors.length ? `: ${fieldErrors[0]}` : '';
+    throw new Error(
+      `${data.message || `Request failed (${res.status})`}${detail}`
     );
+  }
+
+  return data;
 }
 
-export default Auth;
+const STRENGTH_META = [
+  { label: 'Too short', color: '#c62828' },
+  { label: 'Weak', color: '#c62828' },
+  { label: 'Fair', color: '#c28d3f' },
+  { label: 'Good', color: '#287653' },
+  { label: 'Strong', color: '#176b45' },
+];
+
+function passwordScore(pw) {
+  if (!pw || pw.length < 8) return 0;
+  let score = 1;
+  if (pw.length >= 12) score++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+  if (/\d/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  return Math.min(4, score);
+}
+
+const FEATURES = [
+  { label: 'Greener Communities', icon: Sprout },
+  { label: 'Sustainable Growth', icon: TrendingUp },
+  { label: 'Environmental Impact', icon: Globe2 },
+];
+
+export default function AuthPage({ onAuthenticated }) {
+  const [mode, setMode] = useState('login');
+  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const isRegister = mode === 'register';
+  const score = useMemo(() => passwordScore(form.password), [form.password]);
+  const year = new Date().getFullYear();
+
+  const update = (key) => (e) => {
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+    if (error) setError('');
+  };
+
+  const switchMode = (next) => {
+    setMode(next);
+    setError('');
+    setForm((f) => ({ name: '', email: f.email, password: '' }));
+    setShowPassword(false);
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (loading) return;
+
+    setError('');
+    setLoading(true);
+
+    try {
+      if (isRegister) {
+        await authRequest('/auth/register', {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          password: form.password,
+        });
+      }
+
+      const login = await authRequest('/auth/login', {
+        email: form.email.trim(),
+        password: form.password,
+      });
+
+      onAuthenticated(login.token, login.user);
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="auth-root">
+      <div className="auth-shell">
+        {/* LEFT SHOWCASE */}
+        <aside className="auth-showcase">
+          <div className="auth-showcase__bg" aria-hidden="true" />
+
+          <div className="auth-showcase__content">
+            <div className="auth-badge">
+              <span className="auth-badge__icon" aria-hidden="true">
+                <Leaf size={14} strokeWidth={2.4} />
+              </span>
+              <span>Growing a Sustainable Future</span>
+            </div>
+
+            <h1 className="auth-brand-title">
+              Terra<span>Sync</span>
+            </h1>
+
+            <p className="auth-tagline">
+              Synchronizing Projects.
+              <br />
+              Sustaining <em>Earth.</em>
+            </p>
+
+            <p className="auth-desc">
+              Manage environmental initiatives, monitor real-world impact and
+              build a greener tomorrow.
+            </p>
+
+            <ul className="auth-features">
+              {FEATURES.map(({ label, icon: Icon }, index) => (
+                <li
+                  key={label}
+                  className={`auth-feature ${index === 0 ? 'is-active' : ''}`}
+                >
+                  <span className="auth-feature__icon" aria-hidden="true">
+                    <Icon size={16} strokeWidth={2.2} />
+                  </span>
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="auth-showcase__footer">
+              <span className="auth-quote">Small actions. Lasting impact.</span>
+              <span className="auth-dots" aria-hidden="true">
+                <i />
+                <i />
+                <i className="is-active" />
+                <i />
+              </span>
+            </div>
+          </div>
+        </aside>
+
+        {/* RIGHT FORM PANEL */}
+        <main className="auth-panel">
+          <div className="auth-mobilebrand">
+            <span className="auth-mobilebrand__logo" aria-hidden="true">
+              <Leaf size={18} strokeWidth={2.4} />
+            </span>
+            <span className="auth-mobilebrand__name">TerraSync</span>
+          </div>
+
+          <section className="auth-card">
+            <div className="auth-eyebrow">
+              <ShieldCheck size={12} strokeWidth={2.4} />
+              <span>Eco Impact Workspace</span>
+            </div>
+
+            <h2 className="auth-title">
+              {isRegister ? 'Join TerraSync' : 'Welcome back'}
+            </h2>
+
+            <p className="auth-sub">
+              {isRegister
+                ? 'Create your account to start tracking restoration impact.'
+                : 'Sign in to continue to your workspace.'}
+            </p>
+
+            <form className="auth-form" onSubmit={submit} noValidate>
+              {isRegister && (
+                <div className="auth-field">
+                  <label className="auth-label" htmlFor="auth-name">
+                    Name
+                  </label>
+                  <input
+                    id="auth-name"
+                    className="auth-input"
+                    type="text"
+                    autoComplete="name"
+                    placeholder="Your full name"
+                    required
+                    minLength={2}
+                    maxLength={100}
+                    autoFocus
+                    value={form.name}
+                    onChange={update('name')}
+                  />
+                </div>
+              )}
+
+              <div className="auth-field">
+                <label className="auth-label" htmlFor="auth-email">
+                  Email Address
+                </label>
+                <input
+                  id="auth-email"
+                  className="auth-input"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  required
+                  autoFocus={!isRegister}
+                  value={form.email}
+                  onChange={update('email')}
+                />
+              </div>
+
+              <div className="auth-field">
+                <label className="auth-label" htmlFor="auth-password">
+                  Password
+                </label>
+
+                <div className="auth-inputwrap">
+                  <input
+                    id="auth-password"
+                    className="auth-input auth-input--password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={
+                      isRegister ? 'new-password' : 'current-password'
+                    }
+                    placeholder={
+                      isRegister ? 'Minimum 8 characters' : 'Your password'
+                    }
+                    required
+                    minLength={isRegister ? 8 : 1}
+                    value={form.password}
+                    onChange={update('password')}
+                  />
+
+                  <button
+                    type="button"
+                    className="auth-eye"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={
+                      showPassword ? 'Hide password' : 'Show password'
+                    }
+                    tabIndex={-1}
+                  >
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
+
+                {isRegister && form.password.length > 0 && (
+                  <div className="auth-strength">
+                    <div className="auth-strength__bars">
+                      {[0, 1, 2, 3].map((i) => (
+                        <span
+                          key={i}
+                          className="auth-strength__bar"
+                          style={{
+                            background:
+                              i < score
+                                ? STRENGTH_META[score].color
+                                : undefined,
+                          }}
+                        />
+                      ))}
+                    </div>
+
+                    <div className="auth-strength__label">
+                      <span>Password strength</span>
+                      <strong style={{ color: STRENGTH_META[score].color }}>
+                        {STRENGTH_META[score].label}
+                      </strong>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {error && (
+                <div className="auth-error" role="alert">
+                  <AlertCircle
+                    size={16}
+                    style={{ flexShrink: 0, marginTop: 1 }}
+                  />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="auth-submit"
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <Loader2 size={17} className="auth-spinner" />
+                    {isRegister ? 'Creating account…' : 'Signing in…'}
+                  </>
+                ) : (
+                  <>
+                    {isRegister ? 'Create Account' : 'Sign In'}
+                    <ArrowRight size={17} className="auth-arrow" />
+                  </>
+                )}
+              </button>
+            </form>
+
+            <p className="auth-switchline">
+              {isRegister
+                ? 'Already have an account? '
+                : "Don't have an account? "}
+              <button
+                type="button"
+                className="auth-link"
+                onClick={() => switchMode(isRegister ? 'login' : 'register')}
+              >
+                {isRegister ? 'Sign In' : 'Register'}
+              </button>
+            </p>
+          </section>
+
+          <p className="auth-copyright">
+            © {year} TerraSync · Building a greener future
+          </p>
+        </main>
+      </div>
+    </div>
+);
+}
