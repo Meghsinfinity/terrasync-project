@@ -2788,16 +2788,9 @@
     font-weight: 800 !important;
 }
 
-/* ============================================================
-   V5 REFINEMENTS
-   Slightly darker, rich earthy palette for the filter bar,
-   pills, dropdowns & progress badges.
-   NO blue, NO pink, NO purple.
-   ============================================================ */
-
 /* Filter deck container — warm stone/sage tinted surface */
 .filter-deck {
-    background: linear-gradient(180deg, #749bb3 0%, #86bfa7 55%, #aaf0c2 100%) !important;
+    background: linear-gradient(180deg, #47993c 0%, #86bfa7 55%, #2e5444 100%) !important;
     border: 1.5px solid #6b91a8 !important;
     box-shadow: 0 12px 28px -18px rgba(10, 42, 30, 0.28) !important;
 }

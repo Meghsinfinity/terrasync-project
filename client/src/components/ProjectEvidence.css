@@ -1714,3 +1714,41 @@
 .ts-milestone-meta__item:first-child {
   display: none;
 }
+@media (max-width: 480px) {
+  .ts-evidence-tabs {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ts-milestone-meta__item:first-child {
+  display: none;
+}
+
+/* ===== Before & After card header with admin-only Remove button ===== */
+
+.ts-ba-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ts-ba-card-header__text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ts-ba-delete-btn {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+@media (max-width: 480px) {
+  .ts-ba-card-header {
+    flex-wrap: wrap;
+  }
+
+  .ts-ba-delete-btn {
+    margin-top: 0;
+  }
+}

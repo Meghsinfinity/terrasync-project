@@ -461,7 +461,7 @@ function Projects({ user, initialStatus = 'all' }) {
       ? Math.min(100, Math.round((previewAchieved / previewTarget) * 1000) / 10)
       : 0;
 
-  /* ============ PATCH A: handleSubmit with local history save ============ */
+  /* ============ PATCH A: handleSubmit with exact before/after change tracking + remarks ============ */
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
@@ -512,10 +512,10 @@ function Projects({ user, initialStatus = 'all' }) {
       return;
     }
 
-    if (editingProject) {
-      const prevAchieved = Number(editingProject.achieved_value) || 0;
-      const prevTarget = Number(editingProject.target_value) || 0;
+    const prevAchieved = editingProject ? Number(editingProject.achieved_value) || 0 : null;
+    const prevTarget = editingProject ? Number(editingProject.target_value) || 0 : null;
 
+    if (editingProject) {
       if (achievedNum < prevAchieved) {
         setFormError(
           `Achieved value cannot be reduced from ${formatNumber(prevAchieved)} to ${formatNumber(achievedNum)}.`
@@ -572,48 +572,114 @@ function Projects({ user, initialStatus = 'all' }) {
         }
       }
 
-      // Build remarks from changes if editing
+      // Track structured before -> after changes for Progress History
+      const changes = [];
+      const changeDetails = [];
+
       if (editingId && editingProject) {
-        const changes = [];
         const old = editingProject;
         const trimStr = (v) => String(v ?? '').trim();
 
         if (trimStr(old.name) !== form.name.trim()) {
           changes.push(`Name: "${old.name}" → "${form.name.trim()}"`);
+          changeDetails.push({
+            field: 'Name',
+            from: old.name || '—',
+            to: form.name.trim(),
+            delta: null,
+          });
         }
         if (trimStr(old.category) !== form.category) {
           changes.push(`Category: ${old.category} → ${form.category}`);
+          changeDetails.push({
+            field: 'Category',
+            from: old.category || '—',
+            to: form.category,
+            delta: null,
+          });
         }
         if (trimStr(old.location) !== form.location.trim()) {
           changes.push(`Location: ${old.location} → ${form.location.trim()}`);
+          changeDetails.push({
+            field: 'Location',
+            from: old.location || '—',
+            to: form.location.trim(),
+            delta: null,
+          });
         }
-        if (Number(old.target_value) !== targetNum) {
-          changes.push(`Target: ${formatNumber(old.target_value)} → ${formatNumber(targetNum)}`);
+        if (prevTarget !== targetNum) {
+          changes.push(`Target: ${formatNumber(prevTarget)} → ${formatNumber(targetNum)}`);
+          changeDetails.push({
+            field: 'Target',
+            from: formatNumber(prevTarget),
+            to: formatNumber(targetNum),
+            delta: Math.round((targetNum - prevTarget) * 10) / 10,
+          });
         }
-        if (Number(old.achieved_value) !== achievedNum) {
-          changes.push(`Achieved: ${formatNumber(old.achieved_value)} → ${formatNumber(achievedNum)}`);
+        if (prevAchieved !== achievedNum) {
+          changes.push(`Achieved: ${formatNumber(prevAchieved)} → ${formatNumber(achievedNum)}`);
+          changeDetails.push({
+            field: 'Achieved',
+            from: formatNumber(prevAchieved),
+            to: formatNumber(achievedNum),
+            delta: Math.round((achievedNum - prevAchieved) * 10) / 10,
+          });
         }
         if (trimStr(old.unit) !== form.unit.trim()) {
           changes.push(`Unit: ${old.unit} → ${form.unit.trim()}`);
+          changeDetails.push({
+            field: 'Unit',
+            from: old.unit || '—',
+            to: form.unit.trim(),
+            delta: null,
+          });
         }
         if (trimStr(old.start_date).slice(0, 10) !== form.start_date) {
           changes.push(`Start date: ${formatDate(old.start_date)} → ${formatDate(form.start_date)}`);
+          changeDetails.push({
+            field: 'Start Date',
+            from: formatDate(old.start_date),
+            to: formatDate(form.start_date),
+            delta: null,
+          });
         }
         if (trimStr(old.end_date).slice(0, 10) !== form.end_date) {
           changes.push(`End date: ${formatDate(old.end_date)} → ${formatDate(form.end_date)}`);
+          changeDetails.push({
+            field: 'End Date',
+            from: formatDate(old.end_date),
+            to: formatDate(form.end_date),
+            delta: null,
+          });
         }
         if (Number(old.budget || 0) !== (Number.isFinite(budgetNum) ? budgetNum : 0)) {
-          changes.push(
-            `Budget: ₹${formatNumber(old.budget || 0)} → ₹${formatNumber(
-              Number.isFinite(budgetNum) ? budgetNum : 0
-            )}`
-          );
+          const oldBudget = Number(old.budget || 0);
+          const newBudget = Number.isFinite(budgetNum) ? budgetNum : 0;
+          changes.push(`Budget: ₹${formatNumber(oldBudget)} → ₹${formatNumber(newBudget)}`);
+          changeDetails.push({
+            field: 'Budget',
+            from: `₹${formatNumber(oldBudget)}`,
+            to: `₹${formatNumber(newBudget)}`,
+            delta: null,
+          });
         }
         if (trimStr(old.status) !== form.status) {
           changes.push(`Status: ${old.status} → ${form.status}`);
+          changeDetails.push({
+            field: 'Status',
+            from: String(old.status || '—').replace('_', ' '),
+            to: String(form.status).replace('_', ' '),
+            delta: null,
+          });
         }
         if (trimStr(old.description) !== form.description.trim()) {
           changes.push('Description updated');
+          changeDetails.push({
+            field: 'Description',
+            from: old.description ? 'Previous text' : 'Empty',
+            to: 'Updated',
+            delta: null,
+          });
         }
         if (!isManager) {
           const oldAssigned = old.assigned_to != null ? String(old.assigned_to) : '';
@@ -622,11 +688,21 @@ function Projects({ user, initialStatus = 'all' }) {
             changes.push(
               `Assigned manager: ${oldAssigned || 'Unassigned'} → ${newAssigned || 'Unassigned'}`
             );
+            changeDetails.push({
+              field: 'Assigned Manager',
+              from: oldAssigned || 'Unassigned',
+              to: newAssigned || 'Unassigned',
+              delta: null,
+            });
           }
         }
 
-        if (form.remarks.trim()) {
-          payload.remarks = form.remarks.trim();
+        // Preserve BOTH user's remark AND the exact changes in payload
+        const customRemark = form.remarks.trim();
+        if (customRemark && changes.length > 0) {
+          payload.remarks = `${customRemark} — ${changes.join('; ')}`;
+        } else if (customRemark) {
+          payload.remarks = customRemark;
         } else if (changes.length > 0) {
           payload.remarks = `Updated: ${changes.join('; ')}`;
         }
@@ -642,19 +718,22 @@ function Projects({ user, initialStatus = 'all' }) {
         showToast('success', 'Project updated successfully!');
         setHistoryVersion((v) => v + 1);
 
-        // Persist a local history entry so edit changes appear in Progress History
+        // Persist local history entry with prevTarget, prevAchieved, structured changes & remark
         try {
           const key = `terrasync:project-history:${editingId}`;
           const prev = JSON.parse(localStorage.getItem(key) || '[]');
           const entry = {
             id: `local-${Date.now()}`,
             date: new Date().toISOString(),
-            remark: payload.remarks || 'Project updated',
+            remark: form.remarks.trim() || payload.remarks || 'Project updated',
             achieved: achievedNum,
             target: targetNum,
+            prevAchieved,
+            prevTarget,
             unit: form.unit.trim(),
             status: form.status,
-            user: 'You',
+            user: user?.name || user?.full_name || 'You',
+            changes: changeDetails,
           };
           localStorage.setItem(
             key,
@@ -1635,10 +1714,11 @@ function Projects({ user, initialStatus = 'all' }) {
                           <div>
                             <small>Assigned To</small>
                             <strong>
-                              {selectedProject.assigned_to != null
-                                ? `Manager #${selectedProject.assigned_to}`
-                                : 'Unassigned'}
-                            </strong>
+  {selectedProject.assigned_to_name ||
+    (selectedProject.assigned_to != null
+      ? `Manager #${selectedProject.assigned_to}`
+      : 'Unassigned')}
+</strong>
                           </div>
                         </div>
 

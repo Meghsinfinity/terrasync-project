@@ -6,12 +6,10 @@ import CategoryBarChart from './charts/CategoryBarChart.jsx';
 import ProjectStatusPieChart from './charts/ProjectStatusPieChart.jsx';
 import AuditActivityLog from './AuditActivityLog.jsx';
 
-const API_BASE =
-  import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 async function apiRequest(path, { token, ...options } = {}) {
   const t = token ?? localStorage.getItem('token');
-
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
@@ -20,12 +18,10 @@ async function apiRequest(path, { token, ...options } = {}) {
       ...(options.headers || {}),
     },
   });
-
   if (!res.ok) {
     const errBody = await res.json().catch(() => ({}));
     throw new Error(errBody.message || `Request failed (${res.status})`);
   }
-
   return res.json();
 }
 
@@ -38,7 +34,7 @@ function unwrapArray(payload) {
   return [];
 }
 
-export default function Dashboard({ onNavigate, token }) {
+export default function Dashboard({ onNavigate, token, user }) {
   const [summary, setSummary] = useState(null);
   const [allProjects, setAllProjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -158,70 +154,31 @@ export default function Dashboard({ onNavigate, token }) {
       />
 
       <section className="stat-grid">
-        <StatCard
-          variant="total"
-          label="Total Projects"
-          value={stats.totalProjects ?? 0}
-          icon={FolderKanban}
-          onNavigate={onNavigate}
-        />
-
-        <StatCard
-          variant="active"
-          label="Active"
-          value={stats.activeProjects ?? 0}
-          icon={Activity}
-          onNavigate={onNavigate}
-        />
-
-        <StatCard
-          variant="completed"
-          label="Completed"
-          value={stats.completedProjects ?? 0}
-          icon={CheckCircle}
-          onNavigate={onNavigate}
-        />
-
-        <StatCard
-          variant="delayed"
-          label="Delayed"
-          value={stats.delayedProjects ?? 0}
-          icon={Clock}
-          onNavigate={onNavigate}
-        />
+        <StatCard variant="total" label="Total Projects" value={stats.totalProjects ?? 0} icon={FolderKanban} onNavigate={onNavigate} />
+        <StatCard variant="active" label="Active" value={stats.activeProjects ?? 0} icon={Activity} onNavigate={onNavigate} />
+        <StatCard variant="completed" label="Completed" value={stats.completedProjects ?? 0} icon={CheckCircle} onNavigate={onNavigate} />
+        <StatCard variant="delayed" label="Delayed" value={stats.delayedProjects ?? 0} icon={Clock} onNavigate={onNavigate} />
       </section>
 
       <section className="section charts-grid">
         <article className="card">
-          <div
-            className="cluster"
-            style={{ justifyContent: 'space-between', marginBottom: 12 }}
-          >
+          <div className="cluster" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
             <h2>PROJECTS BY CATEGORY</h2>
-            <span className="chart-legend-pill">
-              {stats.totalProjects ?? 0} Total
-            </span>
+            <span className="chart-legend-pill">{stats.totalProjects ?? 0} Total</span>
           </div>
-
           <CategoryBarChart data={categoryData} height={265} />
         </article>
 
         <article className="card">
-          <div
-            className="cluster"
-            style={{ justifyContent: 'space-between', marginBottom: 12 }}
-          >
+          <div className="cluster" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
             <h2>PROJECTS BY STATUS</h2>
             <span className="chart-legend-pill">Live Forecast</span>
           </div>
-
           <ProjectStatusPieChart data={statusData} height={265} />
         </article>
-
-        
       </section>
 
-      <AuditActivityLog auditLogs={auditLogs} projects={projects} />
+      <AuditActivityLog auditLogs={auditLogs} projects={projects} user={user} />
     </div>
   );
 }

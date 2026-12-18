@@ -1497,6 +1497,7 @@ export default function App() {
           <DashboardView
             key={`dash-${refreshKey}`}
             token={token}
+            user={user}
             onNavigate={navigate}
           />
         )}
@@ -1515,14 +1516,15 @@ export default function App() {
           </div>
         )}
 
-        {page === 'evidence' && (
-          <div className="page animate-in">
-            <ProjectEvidence
-              key={`evidence-${refreshKey}-${selectedProjectId || 'all'}`}
-              projectId={selectedProjectId}
-            />
-          </div>
-        )}
+       {page === 'evidence' && (
+  <div className="page animate-in">
+    <ProjectEvidence
+      key={`evidence-${refreshKey}-${selectedProjectId || 'all'}`}
+      projectId={selectedProjectId}
+      user={user}
+    />
+  </div>
+)}
 
         {page === 'reports' && (
           <Reports

@@ -646,3 +646,77 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ============ SINGLE-LINE BIGGER VALUE TRANSITION (ex: 780 → 900) ============ */
+
+.ph-big-change-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ph-big-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ph-big-change--target {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.ph-big-tag {
+  font-family: 'Outfit', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #1e40af;
+  margin-right: 2px;
+}
+
+.ph-big-old {
+  font-size: 18px;
+  font-weight: 700;
+  color: #7a5548;
+  text-decoration: line-through;
+  background: #fdece6;
+  padding: 3px 8px;
+  border-radius: 8px;
+}
+
+.ph-big-arrow {
+  color: #0f6e4b;
+  flex-shrink: 0;
+}
+
+.ph-big-new {
+  font-size: 20px;
+  font-weight: 800;
+  color: #065f46;
+  background: #dcfce7;
+  padding: 3px 10px;
+  border-radius: 8px;
+}
+
+.ph-big-change--target .ph-big-new {
+  color: #1e40af;
+  background: #dbeafe;
+}
+
+.ph-big-delta {
+  font-size: 13px;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #0f6e4b;
+  color: #c6f16d;
+}

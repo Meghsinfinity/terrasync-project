@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   Target,
   ArrowRight,
-  Pencil,
 } from 'lucide-react';
 import * as apiModule from '../services/api';
 import './ProgressHistory.css';
@@ -62,13 +61,16 @@ function pickFirstString(...vals) {
   return '';
 }
 
-/* Parse "Updated: Achieved: 300 → 310; Target: 800 → 900" into structured changes */
+/* Parse "Updated: Achieved: 300 → 310; Target: 800 → 900" or "Remark — Target: 25 → 27" into structured changes */
 function parseChangesFromRemark(remark) {
   if (!remark || typeof remark !== 'string') return [];
   const text = remark.trim();
   if (!text.includes('→') && !/^updated:/i.test(text)) return [];
 
-  const body = text.replace(/^updated:\s*/i, '');
+  const body = text.includes(' — ')
+    ? text.split(' — ').slice(1).join(' — ')
+    : text.replace(/^updated:\s*/i, '');
+
   const parts = body
     .split(';')
     .map((s) => s.trim())
@@ -90,11 +92,12 @@ function parseChangesFromRemark(remark) {
     const toClean = clean(to);
 
     let delta = null;
-    if (field.toLowerCase().includes('achieved')) {
+    const fLower = field.toLowerCase();
+    if (fLower.includes('achieved') || fLower.includes('target')) {
       const nf = Number(fromClean.replace(/[^0-9.-]/g, ''));
       const nt = Number(toClean.replace(/[^0-9.-]/g, ''));
       if (Number.isFinite(nf) && Number.isFinite(nt)) {
-        delta = nt - nf;
+        delta = Math.round((nt - nf) * 10) / 10;
       }
     }
 
@@ -242,7 +245,7 @@ function normalizeList(data) {
 function mergeHistory(apiList, localList) {
   const seen = new Set();
   const out = [];
-  const keyOf = (e) => `${e.date || ''}|${e.remark || ''}|${e.achieved ?? ''}`;
+  const keyOf = (e) => `${e.date || ''}|${e.remark || ''}|${e.achieved ?? ''}|${e.target ?? ''}`;
 
   [...localList, ...apiList].forEach((e) => {
     const k = keyOf(e);
@@ -321,7 +324,6 @@ const ProgressHistory = ({ projectId, project }) => {
     const localList = loadLocal(projectId);
     const merged = mergeHistory(apiList, localList);
 
-    // If history is completely empty but project has achieved/target, show current snapshot
     if (merged.length === 0 && project) {
       const curAch = Number(project.achieved_value);
       const curTgt = Number(project.target_value);
@@ -431,11 +433,6 @@ const ProgressHistory = ({ projectId, project }) => {
                     ? calcPct(item.achieved, item.target)
                     : null;
 
-                const prevPct =
-                  item.prevAchieved != null && hasTarget
-                    ? calcPct(item.prevAchieved, item.target)
-                    : null;
-
                 const deltaAchieved =
                   hasAchieved && item.prevAchieved != null
                     ? Math.round((item.achieved - item.prevAchieved) * 10) / 10
@@ -455,14 +452,28 @@ const ProgressHistory = ({ projectId, project }) => {
                   ? item.changes
                   : [];
 
-                // Check if remark is only an auto-generated "Updated: ..." string already shown in changes
+                // Check if remark is only an auto-generated "Updated: ..." string
                 const isAutoUpdatedRemark =
                   typeof item.remark === 'string' &&
                   /^updated:/i.test(item.remark.trim()) &&
                   structuredChanges.length > 0;
 
-                const displayRemark =
+                let displayRemark =
                   item.remark && !isAutoUpdatedRemark ? item.remark : '';
+                if (displayRemark.includes(' — ') && structuredChanges.length > 0) {
+                  displayRemark = displayRemark.split(' — ')[0].trim();
+                }
+
+                // Determine single-line big transition (e.g. 780 → 900)
+                const achievedChanged =
+                  hasAchieved &&
+                  item.prevAchieved != null &&
+                  item.prevAchieved !== item.achieved;
+
+                const targetChanged =
+                  hasTarget &&
+                  item.prevTarget != null &&
+                  item.prevTarget !== item.target;
 
                 return (
                   <li
@@ -504,7 +515,49 @@ const ProgressHistory = ({ projectId, project }) => {
                         <p className="ph-item__remark">{displayRemark}</p>
                       )}
 
-                      {/* PROGRESS SNAPSHOT: Achieved / Target / % / Delta */}
+                      {/* Single-line bigger transition: 780 → 900 */}
+                      {(achievedChanged || targetChanged) && (
+                        <div className="ph-big-change-list">
+                          {achievedChanged && (
+                            <div className="ph-big-change">
+                              <span className="ph-big-old">
+                                {formatNum(item.prevAchieved)}
+                              </span>
+                              <ArrowRight size={18} className="ph-big-arrow" />
+                              <span className="ph-big-new">
+                                {formatNum(item.achieved)}
+                              </span>
+                              {deltaAchieved != null && deltaAchieved !== 0 && (
+                                <span className="ph-big-delta">
+                                  {deltaAchieved > 0 ? '+' : ''}
+                                  {formatNum(deltaAchieved)}
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          {targetChanged && (
+                            <div className="ph-big-change ph-big-change--target">
+                              <span className="ph-big-tag">Target</span>
+                              <span className="ph-big-old">
+                                {formatNum(item.prevTarget)}
+                              </span>
+                              <ArrowRight size={18} className="ph-big-arrow" />
+                              <span className="ph-big-new">
+                                {formatNum(item.target)}
+                              </span>
+                              {deltaTarget != null && deltaTarget !== 0 && (
+                                <span className="ph-big-delta">
+                                  {deltaTarget > 0 ? '+' : ''}
+                                  {formatNum(deltaTarget)}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* PROGRESS SNAPSHOT */}
                       {(hasAchieved || hasTarget) && (
                         <div className="ph-snapshot">
                           <div className="ph-snapshot__head">
@@ -519,20 +572,6 @@ const ProgressHistory = ({ projectId, project }) => {
                                   {formatPct(pct)}
                                 </span>
                               )}
-                              {deltaAchieved != null &&
-                                deltaAchieved !== 0 && (
-                                  <span
-                                    className={`ph-delta-badge ${
-                                      deltaAchieved > 0
-                                        ? 'ph-delta-badge--up'
-                                        : 'ph-delta-badge--down'
-                                    }`}
-                                  >
-                                    {deltaAchieved > 0 ? '+' : ''}
-                                    {formatNum(deltaAchieved)}{' '}
-                                    {item.unit}
-                                  </span>
-                                )}
                             </div>
                           </div>
 
@@ -551,24 +590,8 @@ const ProgressHistory = ({ projectId, project }) => {
                             <div className="ph-stat-box ph-stat-box--achieved">
                               <small>Achieved</small>
                               <strong>
-                                {formatNum(item.achieved)}{' '}
-                                {item.unit}
+                                {formatNum(item.achieved)} {item.unit}
                               </strong>
-                              {item.prevAchieved != null &&
-                                item.prevAchieved !== item.achieved && (
-                                  <span className="ph-stat-diff">
-                                    {formatNum(item.prevAchieved)} →{' '}
-                                    {formatNum(item.achieved)}
-                                    {deltaAchieved != null && (
-                                      <>
-                                        {' '}
-                                        (
-                                        {deltaAchieved > 0 ? '+' : ''}
-                                        {formatNum(deltaAchieved)})
-                                      </>
-                                    )}
-                                  </span>
-                                )}
                             </div>
 
                             <div className="ph-stat-box ph-stat-box--target">
@@ -578,15 +601,6 @@ const ProgressHistory = ({ projectId, project }) => {
                                   ? `${formatNum(item.target)} ${item.unit}`
                                   : '—'}
                               </strong>
-                              {deltaTarget != null &&
-                                deltaTarget !== 0 && (
-                                  <span className="ph-stat-diff">
-                                    {formatNum(item.prevTarget)} →{' '}
-                                    {formatNum(item.target)} (
-                                    {deltaTarget > 0 ? '+' : ''}
-                                    {formatNum(deltaTarget)})
-                                  </span>
-                                )}
                             </div>
 
                             {remaining != null && (
@@ -600,63 +614,6 @@ const ProgressHistory = ({ projectId, project }) => {
                           </div>
                         </div>
                       )}
-
-                      {/* WHAT CHANGED: Structured list of edited fields */}
-                      {structuredChanges.length > 0 && (
-                        <div className="ph-changes">
-                          <div className="ph-changes__title">
-                            <Pencil size={13} />
-                            <span>What Changed</span>
-                          </div>
-                          <div className="ph-changes__list">
-                            {structuredChanges.map((ch, cIdx) => {
-                              const field = ch.field || 'Field';
-                              const from = ch.from ?? '—';
-                              const to = ch.to ?? '—';
-                              const isAchieved =
-                                String(field).toLowerCase().includes('achieved');
-                              const isTarget =
-                                String(field).toLowerCase().includes('target');
-
-                              return (
-                                <div
-                                  key={`${field}-${cIdx}`}
-                                  className={`ph-change-row ${
-                                    isAchieved || isTarget
-                                      ? 'ph-change-row--metric'
-                                      : ''
-                                  }`}
-                                >
-                                  <span className="ph-change-field">
-                                    {field}
-                                  </span>
-                                  <span className="ph-change-values">
-                                    <em className="ph-change-old">{from}</em>
-                                    <ArrowRight size={12} />
-                                    <b className="ph-change-new">{to}</b>
-                                    {ch.delta != null && ch.delta !== 0 && (
-                                      <span className="ph-change-delta">
-                                        {ch.delta > 0 ? '+' : ''}
-                                        {formatNum(ch.delta)}
-                                      </span>
-                                    )}
-                                  </span>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Fallback if no structured changes and no snapshot */}
-                      {!hasAchieved &&
-                        !hasTarget &&
-                        structuredChanges.length === 0 &&
-                        !displayRemark && (
-                          <p className="ph-item__remark ph-muted">
-                            Project update recorded
-                          </p>
-                        )}
 
                       {/* Footer meta */}
                       <div className="ph-item__meta">

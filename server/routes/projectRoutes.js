@@ -1,6 +1,4 @@
-
 import express from 'express';
-
 import {
     createProject,
     getAllProjects,
@@ -10,15 +8,10 @@ import {
     getProjectProgress,
     getProjectUpdates
 } from '../controllers/projectController.js';
-
-import {
-    authenticateUser,
-    authorizeRoles
-} from '../middleware/authMiddleware.js';
+import { authenticateUser, authorizeRoles } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// All project routes require authentication
 router.use(authenticateUser);
 
 // View projects: Admin, Manager and Viewer
@@ -27,22 +20,11 @@ router.get('/:id/progress', getProjectProgress);
 router.get('/:id/updates', getProjectUpdates);
 router.get('/:id', getProjectById);
 
-router.post(
-    '/',
-    authorizeRoles('admin', 'project_manager'),
-    createProject
-);
+// Upload / update: Admin and Project Manager
+router.post('/', authorizeRoles('admin', 'project_manager'), createProject);
+router.put('/:id', authorizeRoles('admin', 'project_manager'), updateProject);
 
-router.put(
-    '/:id',
-    authorizeRoles('admin', 'project_manager'),
-    updateProject
-);
-
-router.delete(
-    '/:id',
-    authorizeRoles('admin', 'project_manager'),
-    deleteProject
-);
+// Delete: Admin only
+router.delete('/:id', authorizeRoles('admin'), deleteProject);
 
 export default router;

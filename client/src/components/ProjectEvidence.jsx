@@ -25,7 +25,6 @@ const apiRequest =
 
 const STORAGE_KEY = 'terrasync_project_evidence_store_v1';
 
-// Helper to convert uploaded File to persistent Base64 Data URL so state survives refreshes
 const fileToDataUrl = (file) =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -34,7 +33,6 @@ const fileToDataUrl = (file) =>
     reader.readAsDataURL(file);
   });
 
-// Assign a vibrant, readable theme color per project category / name
 const getProjectColorTheme = (project = {}) => {
   const text = `${project.category || ''} ${project.name || ''}`.toLowerCase();
   if (text.includes('rain') || text.includes('water') || text.includes('lake')) {
@@ -56,7 +54,6 @@ const getProjectColorTheme = (project = {}) => {
   return 'emerald';
 };
 
-// Custom colorful dropdown to replace plain native <select> list
 const ColorfulProjectDropdown = ({
   projects,
   selectedProjectId,
@@ -217,6 +214,7 @@ const ColorfulProjectDropdown = ({
 const ProjectEvidence = ({
   projectId: propProjectId,
   projectName: propProjectName,
+  user,
   initialPhotos = [],
   initialDocs = [],
   initialCompletionItems = [],
@@ -262,6 +260,16 @@ const ProjectEvidence = ({
   const completionFileInputRef = useRef(null);
   const beforeInputRef = useRef(null);
   const afterInputRef = useRef(null);
+
+  /* =====================================================================
+     ROLE-BASED PERMISSIONS
+     - viewer          -> view only (no upload, no delete)
+     - project_manager -> view + upload (no delete)
+     - admin           -> view + upload + delete
+     ===================================================================== */
+  const userRole = String(user?.role || 'viewer').toLowerCase();
+  const canUpload = userRole === 'admin' || userRole === 'project_manager';
+  const canDelete = userRole === 'admin';
 
   const todayLabel = new Date().toLocaleDateString('en-US', {
     weekday: 'short',
@@ -404,6 +412,7 @@ const ProjectEvidence = ({
   // --- Handlers (1. Project Photographs) ---
   const handlePhotoUpload = async (e) => {
     e.preventDefault();
+    if (!canUpload) return;
     if (!selectedProjectId) return;
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
@@ -433,11 +442,15 @@ const ProjectEvidence = ({
     e.target.value = '';
   };
 
-  const removePhoto = (id) => removeFromAllBuckets('photos', id);
+  const removePhoto = (id) => {
+    if (!canDelete) return;
+    removeFromAllBuckets('photos', id);
+  };
 
   // --- 2. Environmental Documents Upload ---
   const handleDocUpload = async (e) => {
     e.preventDefault();
+    if (!canUpload) return;
     if (!selectedProjectId) return;
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
@@ -489,11 +502,15 @@ const ProjectEvidence = ({
     e.target.value = '';
   };
 
-  const removeDoc = (id) => removeFromAllBuckets('docs', id);
+  const removeDoc = (id) => {
+    if (!canDelete) return;
+    removeFromAllBuckets('docs', id);
+  };
 
   // --- 3. Completion Evidence ---
   const handleAddCompletion = async (e) => {
     e.preventDefault();
+    if (!canUpload) return;
     if (!selectedProjectId || !completionFile) return;
 
     const today = new Date().toISOString().split('T')[0];
@@ -553,8 +570,10 @@ const ProjectEvidence = ({
     }
   };
 
-  const removeCompletionItem = (id) =>
+  const removeCompletionItem = (id) => {
+    if (!canDelete) return;
     removeFromAllBuckets('completionItems', id);
+  };
 
   // --- 4. Before & After Photos ---
   const handleSliderChange = (id, value) => {
@@ -573,7 +592,13 @@ const ProjectEvidence = ({
     });
   };
 
+  const removeBeforeAfterPair = (id) => {
+    if (!canDelete) return;
+    removeFromAllBuckets('beforeAfterPairs', id);
+  };
+
   const handleSelectBeforeFile = async (e) => {
+    if (!canUpload) return;
     const file = e.target.files?.[0];
     if (!file) return;
     const dataUrl = await fileToDataUrl(file);
@@ -581,6 +606,7 @@ const ProjectEvidence = ({
   };
 
   const handleSelectAfterFile = async (e) => {
+    if (!canUpload) return;
     const file = e.target.files?.[0];
     if (!file) return;
     const dataUrl = await fileToDataUrl(file);
@@ -589,6 +615,7 @@ const ProjectEvidence = ({
 
   const handleAddBeforeAfter = (e) => {
     e.preventDefault();
+    if (!canUpload) return;
     if (!selectedProjectId || !baTitle.trim() || !beforePreview || !afterPreview)
       return;
     const newPair = {
@@ -614,6 +641,13 @@ const ProjectEvidence = ({
     if (beforeInputRef.current) beforeInputRef.current.value = '';
     if (afterInputRef.current) afterInputRef.current.value = '';
   };
+
+  const roleLabel =
+    userRole === 'admin'
+      ? 'Admin'
+      : userRole === 'project_manager'
+      ? 'Project Manager'
+      : 'Viewer';
 
   return (
     <div className="ts-evidence-wrapper">
@@ -647,6 +681,14 @@ const ProjectEvidence = ({
           </div>
 
           <div className="ts-banner-pills">
+            <span
+              className="ts-banner-pill"
+              title="Your current access level"
+              style={{ cursor: 'default' }}
+            >
+              <User size={13} />
+              <strong>{roleLabel}</strong>
+            </span>
             <button
               type="button"
               onClick={() => setActiveTab('photos')}
@@ -776,7 +818,10 @@ const ProjectEvidence = ({
                   <strong>
                     {selectedProjectId ? displayProjectName : 'all uploaded'}
                   </strong>{' '}
-                  field imagery. Pick a project to filter or upload new photos.
+                  field imagery.
+                  {canUpload
+                    ? ' Pick a project to filter or upload new photos.'
+                    : ' You have read-only access to this evidence.'}
                 </p>
               </div>
               <ColorfulProjectDropdown
@@ -785,71 +830,82 @@ const ProjectEvidence = ({
                 onSelect={setSelectedProjectId}
                 loadingProjects={loadingProjects}
                 onRefresh={fetchProjects}
-                label="Filter / Upload:"
+                label={canUpload ? 'Filter / Upload:' : 'Filter:'}
                 themeClass="ts-picker--emerald"
                 showAllOption
                 allOptionLabel="All Uploaded Projects"
               />
             </div>
 
-            <div className="ts-upload-meta-bar ts-meta-bar--emerald">
-              <div className="ts-meta-field">
-                <label htmlFor="photo-attached-by">
-                  <User size={14} /> Attached By:
-                </label>
-                <input
-                  id="photo-attached-by"
-                  type="text"
-                  placeholder="Enter your name"
-                  value={photoAttachedBy}
-                  onChange={(e) => setPhotoAttachedBy(e.target.value)}
-                />
-              </div>
+            {canUpload && (
+              <div className="ts-upload-meta-bar ts-meta-bar--emerald">
+                <div className="ts-meta-field">
+                  <label htmlFor="photo-attached-by">
+                    <User size={14} /> Attached By:
+                  </label>
+                  <input
+                    id="photo-attached-by"
+                    type="text"
+                    placeholder="Enter your name"
+                    value={photoAttachedBy}
+                    onChange={(e) => setPhotoAttachedBy(e.target.value)}
+                  />
+                </div>
 
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                ref={photoInputRef}
-                onChange={handlePhotoUpload}
-                hidden
-              />
-              <button
-                type="button"
-                className="ts-primary-btn ts-btn--emerald"
-                disabled={!selectedProjectId}
-                title={
-                  !selectedProjectId
-                    ? 'Choose a specific project to upload photographs'
-                    : 'Upload photographs'
-                }
-                onClick={() => {
-                  if (photoInputRef.current) {
-                    photoInputRef.current.value = '';
-                    photoInputRef.current.click();
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  ref={photoInputRef}
+                  onChange={handlePhotoUpload}
+                  hidden
+                />
+                <button
+                  type="button"
+                  className="ts-primary-btn ts-btn--emerald"
+                  disabled={!selectedProjectId}
+                  title={
+                    !selectedProjectId
+                      ? 'Choose a specific project to upload photographs'
+                      : 'Upload photographs'
                   }
-                }}
-              >
-                <UploadCloud size={16} />
-                <span>+ Upload Photographs</span>
-              </button>
-            </div>
+                  onClick={() => {
+                    if (photoInputRef.current) {
+                      photoInputRef.current.value = '';
+                      photoInputRef.current.click();
+                    }
+                  }}
+                >
+                  <UploadCloud size={16} />
+                  <span>+ Upload Photographs</span>
+                </button>
+              </div>
+            )}
 
             {projectPhotos.length === 0 ? (
               <div className="ts-empty-box ts-empty--emerald">
                 <p className="ts-empty-msg">
                   {selectedProjectId ? (
-                    <>
-                      No photographs added yet for{' '}
-                      <strong>{displayProjectName}</strong>. Enter{' '}
-                      <strong>Attached By</strong> and click{' '}
-                      <strong>+ Upload Photographs</strong> to get started.
-                    </>
-                  ) : (
+                    canUpload ? (
+                      <>
+                        No photographs added yet for{' '}
+                        <strong>{displayProjectName}</strong>. Enter{' '}
+                        <strong>Attached By</strong> and click{' '}
+                        <strong>+ Upload Photographs</strong> to get started.
+                      </>
+                    ) : (
+                      <>
+                        No photographs uploaded yet for{' '}
+                        <strong>{displayProjectName}</strong>.
+                      </>
+                    )
+                  ) : canUpload ? (
                     <>
                       No photographs uploaded yet. Pick a project from the
                       dropdown to upload your first site photo.
                     </>
+                  ) : (
+                    <>No photographs uploaded yet.</>
                   )}
                 </p>
               </div>
@@ -872,13 +928,15 @@ const ProjectEvidence = ({
                           {photo.projectCode || displayProjectId} •{' '}
                           {photo.date}
                         </span>
-                        <button
-                          type="button"
-                          className="ts-delete-link"
-                          onClick={() => removePhoto(photo.id)}
-                        >
-                          Remove
-                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            className="ts-delete-link"
+                            onClick={() => removePhoto(photo.id)}
+                          >
+                            Remove
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -908,84 +966,95 @@ const ProjectEvidence = ({
                 onSelect={setSelectedProjectId}
                 loadingProjects={loadingProjects}
                 onRefresh={fetchProjects}
-                label="Filter / Upload:"
+                label={canUpload ? 'Filter / Upload:' : 'Filter:'}
                 themeClass="ts-picker--ocean"
                 showAllOption
                 allOptionLabel="All Uploaded Projects"
               />
             </div>
 
-            <div className="ts-upload-meta-bar ts-meta-bar--ocean">
-              <div className="ts-meta-field ts-meta-field--grow">
-                <label htmlFor="doc-title-input">
-                  <FileText size={14} /> Document Title:
-                </label>
-                <input
-                  id="doc-title-input"
-                  type="text"
-                  placeholder="Enter document title"
-                  value={docTitleInput}
-                  onChange={(e) => setDocTitleInput(e.target.value)}
-                />
-              </div>
+            {canUpload && (
+              <div className="ts-upload-meta-bar ts-meta-bar--ocean">
+                <div className="ts-meta-field ts-meta-field--grow">
+                  <label htmlFor="doc-title-input">
+                    <FileText size={14} /> Document Title:
+                  </label>
+                  <input
+                    id="doc-title-input"
+                    type="text"
+                    placeholder="Enter document title"
+                    value={docTitleInput}
+                    onChange={(e) => setDocTitleInput(e.target.value)}
+                  />
+                </div>
 
-              <div className="ts-meta-field">
-                <label htmlFor="doc-attached-by">
-                  <User size={14} /> Attached By:
-                </label>
-                <input
-                  id="doc-attached-by"
-                  type="text"
-                  placeholder="Enter your name"
-                  value={docAttachedBy}
-                  onChange={(e) => setDocAttachedBy(e.target.value)}
-                />
-              </div>
+                <div className="ts-meta-field">
+                  <label htmlFor="doc-attached-by">
+                    <User size={14} /> Attached By:
+                  </label>
+                  <input
+                    id="doc-attached-by"
+                    type="text"
+                    placeholder="Enter your name"
+                    value={docAttachedBy}
+                    onChange={(e) => setDocAttachedBy(e.target.value)}
+                  />
+                </div>
 
-              <input
-                type="file"
-                multiple
-                ref={docInputRef}
-                onChange={handleDocUpload}
-                hidden
-              />
-              <button
-                type="button"
-                className="ts-primary-btn ts-btn--ocean"
-                disabled={!selectedProjectId}
-                title={
-                  !selectedProjectId
-                    ? 'Choose a specific project to upload documents'
-                    : 'Upload documents'
-                }
-                onClick={() => {
-                  if (docInputRef.current) {
-                    docInputRef.current.value = '';
-                    docInputRef.current.click();
+                <input
+                  type="file"
+                  multiple
+                  ref={docInputRef}
+                  onChange={handleDocUpload}
+                  hidden
+                />
+                <button
+                  type="button"
+                  className="ts-primary-btn ts-btn--ocean"
+                  disabled={!selectedProjectId}
+                  title={
+                    !selectedProjectId
+                      ? 'Choose a specific project to upload documents'
+                      : 'Upload documents'
                   }
-                }}
-              >
-                <UploadCloud size={16} />
-                <span>+ Upload Document</span>
-              </button>
-            </div>
+                  onClick={() => {
+                    if (docInputRef.current) {
+                      docInputRef.current.value = '';
+                      docInputRef.current.click();
+                    }
+                  }}
+                >
+                  <UploadCloud size={16} />
+                  <span>+ Upload Document</span>
+                </button>
+              </div>
+            )}
 
             {envDocs.length === 0 ? (
               <div className="ts-empty-box ts-empty--ocean">
                 <p className="ts-empty-msg">
                   {selectedProjectId ? (
-                    <>
-                      No environmental documents added yet for{' '}
-                      <strong>{displayProjectName}</strong>. Fill in{' '}
-                      <strong>Document Title</strong> &{' '}
-                      <strong>Attached By</strong>, then click{' '}
-                      <strong>+ Upload Document</strong>.
-                    </>
-                  ) : (
+                    canUpload ? (
+                      <>
+                        No environmental documents added yet for{' '}
+                        <strong>{displayProjectName}</strong>. Fill in{' '}
+                        <strong>Document Title</strong> &{' '}
+                        <strong>Attached By</strong>, then click{' '}
+                        <strong>+ Upload Document</strong>.
+                      </>
+                    ) : (
+                      <>
+                        No environmental documents uploaded yet for{' '}
+                        <strong>{displayProjectName}</strong>.
+                      </>
+                    )
+                  ) : canUpload ? (
                     <>
                       No environmental documents uploaded yet. Pick a project
                       from the dropdown to upload a document.
                     </>
+                  ) : (
+                    <>No environmental documents uploaded yet.</>
                   )}
                 </p>
               </div>
@@ -1064,14 +1133,16 @@ const ProjectEvidence = ({
                                 <Download size={13} />
                               </a>
                             )}
-                            <button
-                              type="button"
-                              className="ts-delete-link"
-                              onClick={() => removeDoc(doc.id)}
-                              title="Delete document"
-                            >
-                              Delete
-                            </button>
+                            {canDelete && (
+                              <button
+                                type="button"
+                                className="ts-delete-link"
+                                onClick={() => removeDoc(doc.id)}
+                                title="Delete document"
+                              >
+                                Delete
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -1099,53 +1170,55 @@ const ProjectEvidence = ({
               </div>
             </div>
 
-            <form
-              className="ts-inline-form ts-form--amber"
-              onSubmit={handleAddCompletion}
-            >
-              <ColorfulProjectDropdown
-                projects={projects}
-                selectedProjectId={selectedProjectId}
-                onSelect={setSelectedProjectId}
-                loadingProjects={loadingProjects}
-                label="Project:"
-                themeClass="ts-picker--amber"
-                showAllOption
-                allOptionLabel="All Uploaded Projects"
-              />
+            {canUpload && (
+              <form
+                className="ts-inline-form ts-form--amber"
+                onSubmit={handleAddCompletion}
+              >
+                <ColorfulProjectDropdown
+                  projects={projects}
+                  selectedProjectId={selectedProjectId}
+                  onSelect={setSelectedProjectId}
+                  loadingProjects={loadingProjects}
+                  label="Project:"
+                  themeClass="ts-picker--amber"
+                  showAllOption
+                  allOptionLabel="All Uploaded Projects"
+                />
 
-              <input
-                type="text"
-                placeholder="Attached By"
-                value={newAttachedBy}
-                onChange={(e) => setNewAttachedBy(e.target.value)}
-                required
-              />
-
-              <label className="ts-file-label ts-file-label--amber">
-                <span>
-                  {completionFile
-                    ? completionFile.name
-                    : 'Choose Evidence Document...'}
-                </span>
                 <input
-                  type="file"
-                  ref={completionFileInputRef}
-                  onChange={(e) =>
-                    setCompletionFile(e.target.files?.[0] || null)
-                  }
+                  type="text"
+                  placeholder="Attached By"
+                  value={newAttachedBy}
+                  onChange={(e) => setNewAttachedBy(e.target.value)}
                   required
                 />
-              </label>
 
-              <button
-                type="submit"
-                className="ts-primary-btn ts-btn--amber"
-                disabled={!selectedProjectId}
-              >
-                Attach Evidence
-              </button>
-            </form>
+                <label className="ts-file-label ts-file-label--amber">
+                  <span>
+                    {completionFile
+                      ? completionFile.name
+                      : 'Choose Evidence Document...'}
+                  </span>
+                  <input
+                    type="file"
+                    ref={completionFileInputRef}
+                    onChange={(e) =>
+                      setCompletionFile(e.target.files?.[0] || null)
+                    }
+                    required
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  className="ts-primary-btn ts-btn--amber"
+                  disabled={!selectedProjectId}
+                >
+                  Attach Evidence
+                </button>
+              </form>
+            )}
 
             {completionItems.length === 0 ? (
               <div className="ts-empty-box ts-empty--amber">
@@ -1157,8 +1230,10 @@ const ProjectEvidence = ({
                     </>
                   ) : (
                     <>
-                      No completion evidence uploaded yet. Choose a project
-                      above to attach evidence.
+                      No completion evidence uploaded yet.
+                      {canUpload
+                        ? ' Choose a project above to attach evidence.'
+                        : ''}
                     </>
                   )}
                 </p>
@@ -1203,13 +1278,15 @@ const ProjectEvidence = ({
                           <span>Download Evidence</span>
                         </a>
                       )}
-                      <button
-                        type="button"
-                        className="ts-delete-link"
-                        onClick={() => removeCompletionItem(item.id)}
-                      >
-                        Remove
-                      </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          className="ts-delete-link"
+                          onClick={() => removeCompletionItem(item.id)}
+                        >
+                          Remove
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1234,68 +1311,70 @@ const ProjectEvidence = ({
               </div>
             </div>
 
-            <form
-              className="ts-ba-form ts-form--violet"
-              onSubmit={handleAddBeforeAfter}
-            >
-              <div className="ts-ba-form-row">
-                <ColorfulProjectDropdown
-                  projects={projects}
-                  selectedProjectId={selectedProjectId}
-                  onSelect={setSelectedProjectId}
-                  loadingProjects={loadingProjects}
-                  label="Project:"
-                  themeClass="ts-picker--violet"
-                  showAllOption
-                  allOptionLabel="All Uploaded Projects"
-                />
-                <input
-                  type="text"
-                  placeholder="Comparison Title (e.g. Phase 1 Restoration)"
-                  value={baTitle}
-                  onChange={(e) => setBaTitle(e.target.value)}
-                  required
-                />
-              </div>
+            {canUpload && (
+              <form
+                className="ts-ba-form ts-form--violet"
+                onSubmit={handleAddBeforeAfter}
+              >
+                <div className="ts-ba-form-row">
+                  <ColorfulProjectDropdown
+                    projects={projects}
+                    selectedProjectId={selectedProjectId}
+                    onSelect={setSelectedProjectId}
+                    loadingProjects={loadingProjects}
+                    label="Project:"
+                    themeClass="ts-picker--violet"
+                    showAllOption
+                    allOptionLabel="All Uploaded Projects"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Comparison Title (e.g. Phase 1 Restoration)"
+                    value={baTitle}
+                    onChange={(e) => setBaTitle(e.target.value)}
+                    required
+                  />
+                </div>
 
-              <div className="ts-ba-form-row">
-                <label className="ts-file-label ts-file-label--violet">
-                  <span>
-                    {beforePreview
-                      ? 'Before Photo Selected ✓'
-                      : '1. Select BEFORE Photo'}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    ref={beforeInputRef}
-                    onChange={handleSelectBeforeFile}
-                    required
-                  />
-                </label>
-                <label className="ts-file-label ts-file-label--violet">
-                  <span>
-                    {afterPreview
-                      ? 'After Photo Selected ✓'
-                      : '2. Select AFTER Photo'}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    ref={afterInputRef}
-                    onChange={handleSelectAfterFile}
-                    required
-                  />
-                </label>
-                <button
-                  type="submit"
-                  className="ts-primary-btn ts-btn--violet"
-                  disabled={!selectedProjectId}
-                >
-                  Create Comparison
-                </button>
-              </div>
-            </form>
+                <div className="ts-ba-form-row">
+                  <label className="ts-file-label ts-file-label--violet">
+                    <span>
+                      {beforePreview
+                        ? 'Before Photo Selected ✓'
+                        : '1. Select BEFORE Photo'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      ref={beforeInputRef}
+                      onChange={handleSelectBeforeFile}
+                      required
+                    />
+                  </label>
+                  <label className="ts-file-label ts-file-label--violet">
+                    <span>
+                      {afterPreview
+                        ? 'After Photo Selected ✓'
+                        : '2. Select AFTER Photo'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      ref={afterInputRef}
+                      onChange={handleSelectAfterFile}
+                      required
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="ts-primary-btn ts-btn--violet"
+                    disabled={!selectedProjectId}
+                  >
+                    Create Comparison
+                  </button>
+                </div>
+              </form>
+            )}
 
             {beforeAfterPairs.length === 0 ? (
               <div className="ts-empty-box ts-empty--violet">
@@ -1307,8 +1386,10 @@ const ProjectEvidence = ({
                     </>
                   ) : (
                     <>
-                      No before-and-after comparisons uploaded yet. Choose a
-                      project above to create one.
+                      No before-and-after comparisons uploaded yet.
+                      {canUpload
+                        ? ' Choose a project above to create one.'
+                        : ''}
                     </>
                   )}
                 </p>
@@ -1318,11 +1399,24 @@ const ProjectEvidence = ({
                 {beforeAfterPairs.map((pair) => (
                   <div key={pair.id} className="ts-ba-card">
                     <div className="ts-ba-card-header">
-                      <h3>{pair.title}</h3>
-                      <span>
-                        {pair.projectCode || displayProjectId} • Before (
-                        {pair.beforeDate}) vs. After ({pair.afterDate})
-                      </span>
+                      <div className="ts-ba-card-header__text">
+                        <h3>{pair.title}</h3>
+                        <span>
+                          {pair.projectCode || displayProjectId} • Before (
+                          {pair.beforeDate}) vs. After ({pair.afterDate})
+                        </span>
+                      </div>
+
+                      {canDelete && (
+                        <button
+                          type="button"
+                          className="ts-delete-link ts-ba-delete-btn"
+                          onClick={() => removeBeforeAfterPair(pair.id)}
+                          title="Delete comparison"
+                        >
+                          Remove
+                        </button>
+                      )}
                     </div>
 
                     <div className="ts-compare-viewport">
